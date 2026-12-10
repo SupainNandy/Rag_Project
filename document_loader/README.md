@@ -1,8 +1,8 @@
 # Document Loader Module
 
-This folder contains the **Document Loading** examples and sample files for this RAG (Retrieval-Augmented Generation) project.
+This folder contains the **Document Loading** and **Text Splitting (Chunking)** examples and sample files for this RAG (Retrieval-Augmented Generation) project.
 
-In simple words, **Document Loaders** are the first step of a RAG pipeline. They read raw sources (like `.txt` files, `.pdf` documents, and live web pages) and turn them into a clean, standard Python format (`Document` objects) that LangChain, text splitters, vector databases, and LLMs can easily work with.
+In simple words, **Document Loaders** are the first step of a RAG pipeline. They read raw sources (like `.txt` files, `.pdf` documents, and live web pages) and turn them into a clean, standard Python format (`Document` objects) that LangChain, text splitters, vector databases, and LLMs can easily work with. **Text Splitters** (like `CharacterTextSplitter` in `chunk.py`) then break those loaded documents into smaller overlapping chunks for embeddings and retrieval.
 
 ---
 
@@ -15,6 +15,7 @@ In simple words, **Document Loaders** are the first step of a RAG pipeline. They
   - [1. Loading a Text File (`test.py` — `TextLoader`)](#1-loading-a-text-file-testpy--textloader)
   - [2. Loading a PDF File (`pdf.py` — `PyPDFLoader`)](#2-loading-a-pdf-file-pdfpy--pypdfloader)
   - [3. Loading a Web Page (`page.py` — `WebBaseLoader`)](#3-loading-a-web-page-pagepy--webbaseloader)
+  - [4. Splitting Loaded Documents into Chunks (`chunk.py` — `CharacterTextSplitter`)](#4-splitting-loaded-documents-into-chunks-chunkpy--charactertextsplitter)
 - [`TextLoader` vs `PyPDFLoader` vs `WebBaseLoader` at a Glance](#textloader-vs-pypdfloader-vs-webbaseloader-at-a-glance)
 - [How This Connects to `main.py`](#how-this-connects-to-mainpy)
 - [How to Run the Scripts](#how-to-run-the-scripts)
@@ -36,7 +37,7 @@ Raw Sources (.txt, .pdf, Web URLs)
         │  Produces LangChain Document objects
         │  [ page_content + metadata ]
         ▼
-  Text Splitter  ──►  Embeddings  ──►  Vector DB (ChromaDB)  ──►  Retriever  ──►  LLM Answer
+  Text Splitter (chunk.py) ──► Embeddings ──► Vector DB (ChromaDB) ──► Retriever ──► LLM Answer
 ```
 
 Without a document loader, an AI pipeline cannot read PDFs or text files in a uniform way. Document loaders convert different file formats into one consistent structure.
@@ -50,6 +51,8 @@ Without a document loader, an AI pipeline cannot read PDFs or text files in a un
 | `test.py` | Python script | 10 lines | Demonstrates loading a `.txt` file (`notes.txt`) with `TextLoader`. |
 | `pdf.py` | Python script | 8 lines | Demonstrates loading a `.pdf` file (`GRU.pdf`) page-by-page with `PyPDFLoader`. |
 | `page.py` | Python script | 9 lines | Demonstrates loading text from a live web page URL using `WebBaseLoader`. |
+| `chunk.py` | Python script | 21 lines | Demonstrates loading `chunk.txt` with `TextLoader` and splitting it into character chunks using `CharacterTextSplitter`. |
+| `chunk.txt` | Text file | 5 lines (718 bytes) | Sample paragraphs on AI, Machine Learning, RAG, and LangChain used by `chunk.py`. |
 | `notes.txt` | Text file | 509 lines (~11.8 KB) | Study notes on RAG, LangChain, Groq, Hugging Face, and ChromaDB. Used by `test.py` and `../main.py`. |
 | `GRU.pdf` | PDF file | 15 pages (~885 KB) | Tutorial & survey paper on RNNs/LSTMs (*Recurrent Neural Networks and Long Short-Term Memory Networks*). Used by `pdf.py`. |
 | `GenAIpart2.pdf` | PDF file | 68 pages (~9.3 MB) | Generative AI lecture slides (*Sheryians AI School*) kept as sample PDF data. |
@@ -208,6 +211,54 @@ print(docs[0].page_content)
 
 ---
 
+### 4. Splitting Loaded Documents into Chunks (`chunk.py` — `CharacterTextSplitter`)
+
+**Goal:** Load a short text file (`chunk.txt`) using `TextLoader` and split its `Document` list into smaller overlapping chunks using `CharacterTextSplitter` from `langchain_text_splitters`.
+
+**Code (`document_loader/chunk.py`):**
+
+```python
+from langchain_community.document_loaders import TextLoader
+
+
+from langchain_text_splitters import CharacterTextSplitter
+
+splitter = CharacterTextSplitter(
+    separator="",
+    chunk_size = 10,
+    chunk_overlap=1
+)
+
+data = TextLoader("document_loader/chunk.txt")
+
+docs = data.load()
+
+chunks=splitter.split_documents(docs)
+
+print(len(chunks))
+
+for i in chunks:
+    print(i.page_content)
+```
+
+**How it works step by step:**
+
+1. Imports `TextLoader` (from `langchain_community.document_loaders`) and `CharacterTextSplitter` (from `langchain_text_splitters`).
+2. Creates a `CharacterTextSplitter` configured with `separator=""`, `chunk_size=10`, and `chunk_overlap=1`.
+3. Loads `"document_loader/chunk.txt"` into `docs` (`list[Document]` with `len(docs) == 1`, holding the 718 bytes / 3 paragraphs from `chunk.txt`).
+4. Calls `splitter.split_documents(docs)` to split the loaded `Document` list into smaller `Document` chunks (preserving `metadata` on each chunk).
+5. Prints `len(chunks)` (`80` chunks total) and loops through every chunk to print `i.page_content`.
+
+**Important behavior & parameters:**
+
+- **`separator=""`**: Tells `CharacterTextSplitter` to split strictly by character count rather than splitting only on `"\n\n"` or spaces. Because of this, words can be split mid-word to stay within 10 characters.
+- **`chunk_size=10`**: Caps each chunk at 10 characters (kept small here so it is easy to see how chunking splits text).
+- **`chunk_overlap=1`**: Repeats 1 character from the end of each chunk at the start of the next chunk (for example, `"Artificial"` followed by `"l Intellig"`), helping preserve continuity across chunk boundaries.
+- **`split_documents(docs)` expects loaded `Document` objects**: Always pass `docs` (the list returned by `data.load()`), not the `TextLoader` object `data`—passing `data` directly raises `TypeError: 'TextLoader' object is not iterable`.
+- **Output on `chunk.txt`**: Running `chunk.py` splits `chunk.txt` into **80 chunks** (`len(chunks) == 80`).
+
+---
+
 ## `TextLoader` vs `PyPDFLoader` vs `WebBaseLoader` at a Glance
 
 | Feature | `TextLoader` (`test.py`) | `PyPDFLoader` (`pdf.py`) | `WebBaseLoader` (`page.py`) |
@@ -219,7 +270,7 @@ print(docs[0].page_content)
 | **What script prints** | Full `Document` (`docs[0]`) | Full `Document` for page 15 (`docs[14]`) | Only text (`docs[0].page_content`) |
 | **Metadata included** | Basic (`source`) | Detailed (`source`, `page`, `total_pages`, `page_label`, `title`, `author`, etc.) | Web metadata (`source`, `title`, `description`, `language`) |
 
-> **Note on `../requirements.txt`:** `requirements.txt` already includes `langchain-community`, `pypdf`, `requests`, and `beautifulsoup4` used by these three loaders, along with `docx2txt` and `unstructured` for future formats like `.docx` or mixed documents.
+> **Note on `../requirements.txt`:** `requirements.txt` already includes `langchain-community`, `langchain-text-splitters`, `pypdf`, `requests`, and `beautifulsoup4` used by these scripts, along with `docx2txt` and `unstructured` for future formats like `.docx` or mixed documents.
 
 ---
 
@@ -236,7 +287,7 @@ In the root folder, `../main.py` already uses the exact same `TextLoader` patter
 
 ## How to Run the Scripts
 
-> **Important:** Always run these commands from the **project root folder (`Rag_project/`)**, not from inside `document_loader/`. Both `test.py` and `pdf.py` reference `"document_loader/..."` using relative paths from the root.
+> **Important:** Always run these commands from the **project root folder (`Rag_project/`)**, not from inside `document_loader/`. `test.py`, `pdf.py`, and `chunk.py` reference `"document_loader/..."` using relative paths from the root.
 
 ### 1. Install Dependencies (if not already installed)
 
@@ -270,14 +321,26 @@ python document_loader/page.py
 
 Expected result: Connects to the Apple URL (requires an active internet connection) and prints the extracted text from `docs[0].page_content`.
 
-*(If you have not activated `.venv`, you can run `.venv\Scripts\python.exe document_loader/test.py`, `.venv\Scripts\python.exe document_loader/pdf.py`, and `.venv\Scripts\python.exe document_loader/page.py` directly on Windows.)*
+### 5. Run the Text Splitting / Chunking Example
+
+```powershell
+python document_loader/chunk.py
+```
+
+Expected result: Prints `80` (total chunk count) followed by each chunk's `page_content` (up to 10 characters per chunk with 1-character overlap), plus the `DeprecationWarning` for `langchain-community` on line 1.
+
+*(If you have not activated `.venv`, you can run `.venv\Scripts\python.exe document_loader/test.py`, `.venv\Scripts\python.exe document_loader/pdf.py`, `.venv\Scripts\python.exe document_loader/page.py`, and `.venv\Scripts\python.exe document_loader/chunk.py` directly on Windows.)*
 
 ---
 
 ## Helpful Tips & Common Mistakes
 
 - **`FileNotFoundError` when running the script:**
-  Make sure your terminal is inside `Rag_project/`, not inside `Rag_project/document_loader/`, because the scripts look for `"document_loader/notes.txt"` and `"document_loader/GRU.pdf"`.
+  Make sure your terminal is inside `Rag_project/`, not inside `Rag_project/document_loader/`, because the scripts look for `"document_loader/notes.txt"`, `"document_loader/GRU.pdf"`, and `"document_loader/chunk.txt"`.
+- **Passing the loader instead of loaded documents to a splitter (`TypeError: 'TextLoader' object is not iterable`):**
+  In `chunk.py`, always call `docs = data.load()` first and pass `docs` into `splitter.split_documents(docs)`, not `data` (`TextLoader`).
+- **Tiny `chunk_size` (`10`) in `chunk.py`:**
+  `chunk_size=10`, `chunk_overlap=1`, and `separator=""` are set small in `chunk.py` purely to visualize how character-level chunking and overlap behave. For real RAG applications, larger chunks (for example, `500`–`1000` characters with `50`–`200` overlap) and `RecursiveCharacterTextSplitter` are typically used so sentences and words stay intact.
 - **Index confusion (`docs[14]` for a 15-page PDF):**
   Because Python indexing starts at `0`, a 15-page PDF has indices `0` through `14`. Accessing `docs[15]` would raise an `IndexError`.
 - **Encoding errors on Windows (`UnicodeDecodeError`) for `.txt` files:**
@@ -298,7 +361,7 @@ Expected result: Connects to the Apple URL (requires an active internet connecti
 
 Once files are loaded into `docs`, the typical next stages in a full RAG application (as outlined in `notes.txt`) are:
 
-1. **Chunking (`langchain-text-splitters`):** Split large `Document` lists (like `GenAIpart2.pdf` or `deeplearning.pdf`) into smaller overlapping chunks using `RecursiveCharacterTextSplitter`.
+1. **Chunking larger documents (`langchain-text-splitters`):** Expand from basic `CharacterTextSplitter` in `chunk.py` to `RecursiveCharacterTextSplitter` on larger `Document` lists (like `GenAIpart2.pdf` or `deeplearning.pdf`).
 2. **Embeddings (`langchain-huggingface`):** Convert chunks into numerical vectors.
 3. **Vector Storage (`langchain-chroma`):** Save vectors and text inside ChromaDB for semantic search.
 4. **Retrieval & Generation (`langchain-groq`):** Retrieve relevant chunks for a user question and send them to the LLM.
