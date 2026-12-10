@@ -1,0 +1,5 @@
+Artificial Intelligence is transforming the modern world by enabling computers to perform tasks that normally require human intelligence. Machine learning is a branch of AI that allows systems to learn patterns from data and improve their performance over time.
+
+Retrieval-Augmented Generation (RAG) combines document retrieval with Large Language Models (LLMs). It retrieves relevant information from documents and uses that information to generate accurate, context-aware answers.
+
+LangChain is a framework used to build applications powered by language models. It provides document loaders, text splitters, embedding models, vector databases, and retrieval tools to simplify the development of RAG applications.
