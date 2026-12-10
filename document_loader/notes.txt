@@ -1,0 +1,509 @@
+
+RAG PROJECT NOTES
+LangChain, Groq, Hugging Face, and ChromaDB
+
+==================================================
+1. WHAT IS RETRIEVAL-AUGMENTED GENERATION (RAG)?
+==================================================
+
+Retrieval-Augmented Generation (RAG) is a technique that allows a Large Language Model (LLM) to answer questions using external knowledge sources.
+
+A normal LLM generates answers using information learned during training and the context provided in its prompt.
+
+However, RAG first retrieves relevant information from external documents and then provides that information to the LLM to generate an answer.
+
+RAG is useful for:
+- Chatting with PDF documents.
+- Company knowledge management.
+- Customer support systems.
+- Question-answering applications.
+- Searching technical documentation.
+- Building private AI assistants.
+
+Example:
+
+Suppose you have a company document containing employee policies.
+
+User question:
+"What is the company's annual leave policy?"
+
+The RAG system searches the document, retrieves the relevant paragraph, and sends it to the LLM.
+
+The LLM generates an answer based on the retrieved information.
+
+==================================================
+2. MAIN COMPONENTS OF A RAG APPLICATION
+==================================================
+
+A basic RAG application contains six major components.
+
+1. Document Loader
+   Loads documents such as PDF, TXT, and DOCX.
+
+2. Text Splitter
+   Divides large documents into smaller chunks.
+
+3. Embedding Model
+   Converts text into numerical vectors.
+
+4. Vector Database
+   Stores embeddings and associated document content.
+
+5. Retriever
+   Searches for relevant document chunks.
+
+6. Large Language Model
+   Generates the final answer using the retrieved context.
+
+RAG workflow:
+
+Documents
+    |
+    v
+Document Loader
+    |
+    v
+Text Splitter
+    |
+    v
+Embedding Model
+    |
+    v
+ChromaDB
+    |
+    v
+Retriever
+    |
+    v
+Groq LLM
+    |
+    v
+Final Answer
+
+==================================================
+3. WHAT IS LANGCHAIN?
+==================================================
+
+LangChain is a Python framework for building applications powered by Large Language Models.
+
+It provides reusable components for:
+- Connecting different LLM providers.
+- Loading documents.
+- Splitting text.
+- Generating embeddings.
+- Managing prompts.
+- Connecting vector databases.
+- Building retrieval pipelines.
+
+Important LangChain packages:
+
+langchain
+langchain-core
+langchain-community
+langchain-text-splitters
+langchain-groq
+langchain-huggingface
+langchain-chroma
+
+==================================================
+4. WHAT IS GROQ?
+==================================================
+
+Groq provides hosted inference for Large Language Models through an API.
+
+In this RAG project, Groq is responsible for generating answers.
+
+It receives:
+- User question.
+- Retrieved document context.
+- System instructions.
+
+It then generates a natural-language response.
+
+Example:
+
+from langchain_groq import ChatGroq
+
+llm = ChatGroq(
+    model="openai/gpt-oss-120b",
+    temperature=0.2,
+    max_tokens=1024
+)
+
+response = llm.invoke(
+    "What is Retrieval-Augmented Generation?"
+)
+
+print(response.content)
+
+Note:
+Model availability and free-tier limits can change.
+Check the Groq Console before selecting a model.
+
+==================================================
+5. WHAT IS HUGGING FACE?
+==================================================
+
+Hugging Face is a platform that provides access to machine-learning models and tools.
+
+In a RAG application, Hugging Face can provide embedding models.
+
+An embedding model converts text into numerical representations called vectors.
+
+These vectors represent semantic information about the text.
+
+Example:
+
+from langchain_huggingface import HuggingFaceEmbeddings
+
+embeddings = HuggingFaceEmbeddings(
+    model_name="sentence-transformers/all-MiniLM-L6-v2"
+)
+
+This model can run locally on your computer.
+
+Important distinction:
+
+Hugging Face Embedding Model:
+Converts text into numerical vectors.
+
+Groq LLM:
+Generates answers from the retrieved context.
+
+A Hugging Face API token is not always necessary when using public models locally.
+
+==================================================
+6. WHAT IS CHROMADB?
+==================================================
+
+ChromaDB is an open-source vector database.
+
+It stores:
+- Embedding vectors.
+- Document text.
+- Document metadata.
+
+It helps applications find semantically similar information.
+
+Example:
+
+Suppose your database contains these sentences:
+
+1. Python is a programming language.
+2. Java is used for backend development.
+3. Machine learning uses algorithms.
+
+User query:
+"Tell me about Python programming."
+
+ChromaDB searches for semantically similar document content using vector similarity.
+
+Example setup:
+
+from langchain_chroma import Chroma
+
+vector_store = Chroma(
+    collection_name="rag_documents",
+    embedding_function=embeddings,
+    persist_directory="./chroma_db"
+)
+
+The persist_directory stores the local database on disk.
+
+==================================================
+7. WHAT ARE DOCUMENT LOADERS?
+==================================================
+
+Document loaders are responsible for reading files and converting their contents into LangChain Document objects.
+
+Common document formats:
+
+- TXT
+- PDF
+- DOCX
+- HTML
+- CSV
+
+Example: Loading a TXT file.
+
+from langchain_community.document_loaders import TextLoader
+
+loader = TextLoader(
+    "data/notes.txt",
+    encoding="utf-8"
+)
+
+documents = loader.load()
+
+print(documents[0].page_content)
+
+A LangChain Document generally contains:
+
+1. page_content:
+   The extracted text.
+
+2. metadata:
+   Additional information such as source filename or page number.
+
+Example:
+
+print(documents[0].metadata)
+
+==================================================
+8. WHAT IS TEXT CHUNKING?
+==================================================
+
+Text chunking means dividing a large document into smaller pieces.
+
+Why do we need chunking?
+
+- Large documents may exceed model input limits.
+- Smaller chunks improve retrieval precision.
+- Relevant information can be retrieved independently.
+- Unnecessary information can be excluded from the prompt.
+
+Example:
+
+from langchain_text_splitters import RecursiveCharacterTextSplitter
+
+splitter = RecursiveCharacterTextSplitter(
+    chunk_size=800,
+    chunk_overlap=150
+)
+
+chunks = splitter.split_documents(documents)
+
+print(len(chunks))
+
+Important parameters:
+
+chunk_size:
+Maximum target chunk size in characters.
+
+chunk_overlap:
+Number of characters shared between consecutive chunks.
+
+Example:
+
+Original text:
+Python is a programming language.
+It is widely used in data science.
+Python supports object-oriented programming.
+
+Chunk 1:
+Python is a programming language.
+It is widely used in data science.
+
+Chunk 2:
+It is widely used in data science.
+Python supports object-oriented programming.
+
+Overlap helps preserve context between chunks.
+
+==================================================
+9. WHAT ARE EMBEDDINGS?
+==================================================
+
+Embeddings are numerical representations of text.
+
+An embedding model converts text into a vector containing numerical values.
+
+Example:
+
+Text:
+"What is artificial intelligence?"
+
+Embedding:
+[0.12, 0.45, 0.78, 0.21, ...]
+
+Similar meanings generally produce vectors that are closer in the embedding space.
+
+Embeddings are important because vector databases use them to perform semantic similarity searches.
+
+Example:
+
+vector = embeddings.embed_query(
+    "What is artificial intelligence?"
+)
+
+print(vector)
+
+Important:
+An embedding model does not generate a natural-language answer.
+
+It only converts text into numerical representations.
+
+==================================================
+10. WHAT IS A RETRIEVER?
+==================================================
+
+A retriever searches a vector database and returns relevant documents based on a user query.
+
+Example:
+
+retriever = vector_store.as_retriever(
+    search_kwargs={"k": 3}
+)
+
+relevant_documents = retriever.invoke(
+    "Why are embeddings important in RAG?"
+)
+
+for document in relevant_documents:
+    print(document.page_content)
+
+Here:
+
+k=3 means the retriever requests up to three relevant results.
+
+The retriever does not generate answers.
+
+It only retrieves relevant information.
+
+==================================================
+11. HOW DOES THE COMPLETE RAG PIPELINE WORK?
+==================================================
+
+The complete RAG pipeline works in two main stages.
+
+STAGE 1: DOCUMENT INDEXING
+
+1. Load documents.
+2. Extract document content.
+3. Split content into chunks.
+4. Generate embeddings for each chunk.
+5. Store vectors and document content in ChromaDB.
+
+STAGE 2: QUESTION ANSWERING
+
+1. User submits a question.
+2. Convert the question into an embedding.
+3. Search ChromaDB for similar vectors.
+4. Retrieve relevant document chunks.
+5. Combine retrieved context with the user question.
+6. Send the prompt to Groq.
+7. Generate the final answer.
+8. Return the answer to the user.
+
+==================================================
+12. API KEY CONFIGURATION
+==================================================
+
+Create a .env file in your project root.
+
+GROQ_API_KEY=your_groq_api_key
+
+HUGGINGFACEHUB_API_TOKEN=your_huggingface_api_key
+
+Load environment variables:
+
+from dotenv import load_dotenv
+import os
+
+load_dotenv()
+
+groq_api_key = os.getenv("GROQ_API_KEY")
+
+huggingface_token = os.getenv(
+    "HUGGINGFACEHUB_API_TOKEN"
+)
+
+Security rules:
+
+- Never hardcode API keys.
+- Never upload .env to GitHub.
+- Add .env to .gitignore.
+- Never share API keys publicly.
+
+==================================================
+13. SUGGESTED PROJECT STRUCTURE
+==================================================
+
+rag-project/
+
+    app.py
+    requirements.txt
+    .env
+    .gitignore
+
+    data/
+        notes.txt
+        documents/
+
+    chroma_db/
+
+    src/
+        document_loader.py
+        text_splitter.py
+        embedding.py
+        vector_store.py
+        retrieval.py
+        generation.py
+
+Keep each component in a separate Python file.
+
+This makes the project easier to maintain, debug, and extend.
+
+==================================================
+14. IMPORTANT CONCEPTS TO REMEMBER
+==================================================
+
+1. Document loading is not embedding.
+
+2. Text splitting does not generate vectors.
+
+3. Embedding models convert text into vectors.
+
+4. Chat models generate natural-language responses.
+
+5. ChromaDB stores embeddings and document content.
+
+6. Retrievers search for relevant information.
+
+7. Groq is used for LLM inference in this project.
+
+8. Hugging Face provides embedding models.
+
+9. Use the same embedding model for document indexing and query embeddings.
+
+10. Retrieved context should be relevant to the user's question.
+
+11. RAG does not guarantee that every answer is correct.
+
+12. If the retrieved context does not contain an answer, the LLM should say that the information is unavailable rather than inventing facts.
+
+==================================================
+15. PRACTICE QUESTIONS
+==================================================
+
+1. What is Retrieval-Augmented Generation?
+
+2. Why do we use RAG instead of a normal LLM?
+
+3. What is the purpose of LangChain?
+
+4. What is the difference between Groq and Hugging Face?
+
+5. What is an embedding model?
+
+6. Why do we convert text into vectors?
+
+7. What is ChromaDB?
+
+8. Why do we split documents into chunks?
+
+9. What is chunk overlap?
+
+10. What is the purpose of a document loader?
+
+11. What is a LangChain Document object?
+
+12. What is a retriever?
+
+13. What happens when a user submits a question?
+
+14. Why should we use environment variables for API keys?
+
+15. What is the difference between document indexing and question answering?
+
+END OF NOTES
